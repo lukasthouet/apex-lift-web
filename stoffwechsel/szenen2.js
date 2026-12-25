@@ -92,6 +92,7 @@ function entz(e,z,t){const c=e.c,s=z.q||{neu:0,m1:0,m2:0,pge:0,res:0,neuG:0,schw
 Object.assign(SwSzenen,{kater,sehne,gelenk,entz});
 
 /* ================================================================ Infopunkte: x, y, Titel, Text, go = Kapitel zum Hineinzoomen, z = erst ab dieser Zoomstufe */
+SwSzenen.H={nerv,ende,knochen,rnd};
 SwSzenen.HOT={
  body:[{x:300,y:44,h:'Gehirn',t:'Verbraucht in Ruhe etwa ein Fünftel deiner Energie, fast nur Glukose. Im langen Hunger übernimmt es zum Teil Ketonkörper.'},
   {x:262,y:232,h:'Lunge',t:'Hunderte Millionen Bläschen, ausgebreitet so groß wie eine Wohnung. Hier geht CO₂ raus und Sauerstoff rein.',go:'anpassung'},{x:314,y:262,h:'Herz',t:'Pumpt in Ruhe etwa 5 Liter pro Minute, bei maximaler Belastung 20 Liter und mehr. Sein Lieblingsbrennstoff: Fett und Laktat.',go:'anpassung'},
