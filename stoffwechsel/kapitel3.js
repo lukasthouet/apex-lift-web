@@ -37,4 +37,5 @@ Object.assign(MI,{
  motorik:['Komm nach der Pause auf höchstens 15 % Fehler.',()=>V.motorik.z.run&&V.motorik.z.run.beh<=.15,'Tipp: Es darf sich beim Üben schwerer anfühlen.'],
  entspannung:['Lass den Muskel in unter 70 ms halb los.',()=>V.entspannung.z.halb<70&&!V.entspannung.z.rest,'Tipp: Fasertyp, Temperatur und Frische zählen.'],
  armzug:['Bleib fünf Minuten bei mindestens 65 % Kraft und 32 Zügen unter 35 % Ermüdung.',()=>{const z=V.armzug.z;return z.run&&+z.kraft>=65&&+z.rate>=32&&z.run[60].m<.35},'Tipp: Nicht schwächer ziehen, sondern besser loslassen.']});
+if(window.SwKapitel4)SwKapitel4(h);
 };
