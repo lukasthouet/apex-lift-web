@@ -26,15 +26,23 @@ button,input,select{font:inherit;color:inherit}button{cursor:pointer}
 <body>
 <style>
 #top{background:#2a0e1b;color:#fff1ea;padding:12px max(16px,2vw) 0}
-#top>div{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}#top h1{font-size:30px}#top p{color:#dcaeb0;font-size:15px}
-#nav{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;margin-top:8px}#nav::-webkit-scrollbar{display:none}
+#top>div:first-child{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}#top h1{font-size:30px}#top p{color:#dcaeb0;font-size:15px}
+#navB{position:relative;margin-top:8px}
+#nav{display:flex;gap:6px;align-items:flex-end;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;touch-action:pan-x pan-y}#nav::-webkit-scrollbar{display:none}#nav.zieh{cursor:grabbing;user-select:none}#nav.zieh button{pointer-events:none}
 #nav button{flex:none;min-height:46px;border:0;background:none;color:#dcaeb0;padding:6px 12px;border-radius:10px 10px 0 0;font-weight:500;white-space:nowrap}
 #nav button[aria-current=true]{background:var(--bg);color:var(--ink);font-weight:700}
-#nav .g{flex:none;display:inline-flex;align-items:center;font-size:14px;color:#ffc93c;padding:0 4px 0 14px;font-weight:700}
+#nav .al{font-size:14px;color:#fff1ea;text-decoration:underline dotted;text-underline-offset:4px;padding:6px 8px}
+#nav .or{flex:none;display:inline-flex;align-items:flex-end;border-radius:12px 12px 0 0;background:#4a1a30;border:1px solid #6d2a46;border-bottom:0}#nav .or.auf{background:#3a1226}#nav .in{display:inline-flex}#nav .in[hidden]{display:none}
+#nav .g{display:inline-flex;align-items:center;gap:8px;font-size:15px;color:#ffc93c;font-weight:700}#nav .or.hier:not(.auf) .g{box-shadow:inset 0 -3px #ffc93c}
+#nav .pf{width:8px;height:8px;border-right:2.5px solid;border-bottom:2.5px solid;transform:rotate(-45deg);transition:transform .15s}#nav .or.auf .pf{transform:rotate(45deg) translate(-2px,-2px)}#nav .nr{font-size:12.5px;font-weight:600;color:#fff1ea;background:#ffffff1f;border-radius:9px;padding:1px 7px}
+#navL,#navR{display:none;position:absolute;top:0;bottom:0;width:40px;border:0;color:#fff1ea;font-size:26px;line-height:1;z-index:2;padding:0 0 4px}#navL{left:0;background:linear-gradient(90deg,#2a0e1b 62%,#2a0e1b00);text-align:left}#navR{right:0;background:linear-gradient(270deg,#2a0e1b 62%,#2a0e1b00);text-align:right}
+@media(hover:hover) and (pointer:fine){#navB.voll.li #navL,#navB.voll.re #navR{display:block}}
+@media(hover:none),(pointer:coarse){#navB.re::after,#navB.li::before{content:'';position:absolute;top:0;bottom:0;width:26px;pointer-events:none;z-index:2}#navB.re::after{right:0;background:linear-gradient(270deg,#2a0e1b,#2a0e1b00)}#navB.li::before{left:0;background:linear-gradient(90deg,#2a0e1b,#2a0e1b00)}}
+@media(prefers-reduced-motion:reduce){#nav .pf{transition:none}}
 #nav i{display:inline-block;width:9px;height:9px;border-radius:50%;border:1.5px solid currentColor;margin-right:7px}#nav i.ok{background:#4fd6c1;border-color:#4fd6c1}
-body.inapp #top>div{display:none}body.inapp #top{padding-top:0}
+body.inapp #top>div:first-child{display:none}body.inapp #top{padding-top:0}
 </style>
-<header id="top"><div><h1>Stoffwechsel erleben</h1><p>Vom Bissen bis zum stärkeren Herzen</p></div><nav id="nav" aria-label="Kapitel"></nav></header>
+<header id="top"><div><h1>Stoffwechsel erleben</h1><p>Vom Bissen bis zum stärkeren Herzen</p></div><div id="navB"><button id="navL" aria-label="Reiter nach links" tabindex="-1">‹</button><nav id="nav" aria-label="Kapitel"></nav><button id="navR" aria-label="Reiter nach rechts" tabindex="-1">›</button></div></header>
 <style>
 #main{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr)}
 #stage{position:sticky;top:var(--hh,100px);height:calc(100vh - var(--hh,100px));height:calc(100dvh - var(--hh,100px));background:#2a0e1b;color:#fff1ea;overflow:hidden;align-self:start}

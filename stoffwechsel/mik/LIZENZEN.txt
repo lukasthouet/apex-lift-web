@@ -97,3 +97,8 @@ ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 POSSIBILITY OF SUCH DAMAGE.
 
 == darm.jpg: scikit-image data (immunohistochemistry), Center for Microscopy And Molecular Imaging (CMMI), no known copyright restrictions
+
+== zellen, mito, muskel, sehne, knorpel, knochen, fett, zotten, saum, dick, bakt, staerke, glyk, zellu, mast, syn, neuron, lunge, insel, enzym, haar (.jpg)
+OpenStax: Anatomy and Physiology 2e, Microbiology, Biology 2e. Creative Commons Attribution 4.0 International (CC BY 4.0), https://creativecommons.org/licenses/by/4.0/
+Fassungen vor der Umstellung auf CC BY-NC-SA am 19.03.2026: github.com/openstax/osbooks-anatomy-physiology Commit b0058a743bdd, osbooks-microbiology ecf34dad129d, osbooks-biology-bundle d2779c2edfb4.
+Aenderungen: Ausschnitt und Groesse. Einzelne Urheber stehen in molbild.js und im Modul unter jedem Bild.
