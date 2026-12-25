@@ -1,0 +1,8 @@
+<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>Schwimm-Hebel rechnen</title></head><body>
+<script src="uebungen.js"></script><script>
+/* Unsichtbarer Rahmen: startet den Rechen-Worker und reicht die Ergebnisse an die App weiter (apex-schwimm3d.js). */
+let w=null;addEventListener('message',e=>{if(e.source!==parent||!e.data||e.data.apex!=='prio')return;const o=e.origin;const post=m=>parent.postMessage({apex:'prio',...m},o);
+  if(w)w.terminate();try{w=new Worker('prio-worker.js')}catch(x){post({err:String(x)});return}w.onerror=x=>post({err:x.message||'Rechenfehler'});
+  w.onmessage=m=>{const d=m.data;if(d.muscles)d.muscles=d.muscles.map(q=>({...q,ex:SWEX[q.g]||null}));post(d)};w.postMessage({P:e.data.P})});
+parent.postMessage({apex:'prio-ready'},'*');
+</script></body></html>

@@ -93,7 +93,7 @@ form{display:flex;flex-direction:column;gap:12px}
     if(r.error){say(r.error.message,true);$('allow').disabled=$('deny').disabled=false;return}
     sessionStorage.removeItem('apx-oauth-aid');
     var u=r.data&&(r.data.redirect_url||r.data.redirect_to);
-    if(u){say(ok?'Erlaubt – zurück zu Claude …':'Abgelehnt.');location.assign(u)}else say(ok?'Erlaubt. Du kannst dieses Fenster schließen.':'Abgelehnt.')
+    if(u){say(ok?'Erlaubt, es geht zurück zur App …':'Abgelehnt.');if(!/^https?:/.test(u)){var l=document.createElement('a');l.href=u;l.textContent='Zurück zur App';l.style.cssText='display:block;margin:16px 0;padding:14px;text-align:center;border:1px solid;border-radius:10px;color:inherit';$('allow').parentNode.appendChild(l)}location.assign(u)}else say(ok?'Erlaubt. Du kannst dieses Fenster schließen.':'Abgelehnt.')
   }
   $('allow').addEventListener('click',function(){decide(true)});
   $('deny').addEventListener('click',function(){decide(false)});

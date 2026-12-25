@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Schwimm-Biomechanik 3D</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:dark;--deep:#032230;--pool:#0a4a5e;--panel:#062e3ee8;--line:#1d5a6c;--ink:#e9f6f7;--dim:#9cc3cb;--hot:#ff5a3c;--rope:#ffcf33;--ecc:#8f9dff;--str:#4fe0d2;--w0:#0d3d4e}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--deep);color:var(--ink);font:15px/1.45 Archivo,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{margin:0;line-height:1.1;font-stretch:88%}button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}:focus-visible{outline:2px solid var(--rope);outline-offset:2px}
+a{color:var(--rope)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#app{display:grid;grid-template:"l c r" minmax(0,1fr) "t t t" auto/304px minmax(0,1fr) 332px;height:100vh;height:100dvh}
+.side{background:var(--panel);overflow-y:auto;padding:16px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+#left{grid-area:l}#right{grid-area:r}#stage{grid-area:c;position:relative;overflow:hidden;background:var(--pool)}#time{grid-area:t;background:#04293a;border-top:1px solid var(--line)}
+.btn{background:var(--w0);border:1px solid var(--line);border-radius:8px;min-height:36px;padding:6px 11px;font-weight:600}
+.btn:hover{border-color:var(--dim)}.btn[aria-pressed=true],.btn.on{background:var(--rope);color:#1c1700;border-color:var(--rope)}.btn:disabled{opacity:.4;cursor:default}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.sec{margin-top:20px}.sec>h2{font-size:17px;font-weight:700;margin-bottom:8px}
+small,.dim{color:var(--dim);font-size:13px}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/controls/OrbitControls.js":"./vendor/OrbitControls.js"}}</script>
+<style>body.inapp #modes{margin-top:0}body.inapp .side>h1{display:none}@media(max-width:1080px){body.inapp #app{grid-template-rows:min(58vh,520px) auto auto auto}}</style>
+</head>
+<body>
+<div id="app">
+<style>
+#stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#lab{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.tag{position:absolute;left:0;top:0;white-space:nowrap;font-size:13px;font-weight:650;padding:2px 7px;border-radius:5px;background:#032230cc;will-change:transform}
+.tag.f{color:var(--rope)}.tag.l{color:var(--str)}.tag.m{color:#fff;background:#a32a14e6}
+.hd{position:absolute;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;border:2.5px solid #fff;background:#ffffff26;pointer-events:auto;cursor:grab;touch-action:none;padding:0}
+.hd::after{content:attr(data-n);position:absolute;left:34px;top:3px;font-size:13px;font-weight:650;color:#fff;text-shadow:0 1px 4px #000,0 0 2px #000;white-space:nowrap;opacity:0;transition:opacity .15s}
+.hd:hover::after,.hd:focus-visible::after,.hd.drag::after,.intro .hd::after{opacity:1}
+.hd:hover,.hd.drag{background:var(--rope);border-color:var(--rope)}.hd.drag{cursor:grabbing}
+#h-fin::after{left:22px;top:26px}
+#phase{position:absolute;left:14px;top:12px;pointer-events:none}#phase b{display:block;font-size:clamp(22px,2.4vw,32px);font-weight:750;font-stretch:85%;line-height:1.05;text-shadow:0 2px 12px #03223099}#phase span{font-size:15px;text-shadow:0 1px 6px #032230}
+
+#key{position:absolute;left:14px;bottom:10px;right:14px;display:flex;gap:4px 14px;flex-wrap:wrap;font-size:13px;pointer-events:none;text-shadow:0 1px 4px #032230}#key i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+#load{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:var(--pool);z-index:5;padding:20px}#load b{font-size:28px;font-stretch:85%}#load progress{width:min(300px,70vw);height:8px;margin:14px auto 0;accent-color:var(--rope)}
+#busy{position:absolute;left:14px;top:84px;font-size:13px;color:var(--rope);opacity:0;transition:opacity .2s}#busy.on{opacity:1}
+</style>
+<main id="stage">
+  <div id="lab"></div>
+  <div id="phase"><b></b><span></span></div><div id="busy">rechnet Zyklus neu …</div>
+  <div id="fade"></div>
+  <div id="wbar"><label class="both">Blick <select class="btn" id="views"></select></label><label>Becken <select class="btn" id="poolS"><option value="25">25 m</option><option value="50">50 m</option><option value="0">ohne Rand</option></select></label><label id="tagL">Namen <select class="btn" id="tagS"><option value="1">wichtigste</option><option value="2">alle arbeitenden</option><option value="0">aus</option></select></label><label>Wasser <select class="btn" id="watS"><option value="0">einfach</option><option value="1">realistisch</option></select></label></div>
+  <div id="key"></div>
+  <div id="load"><b>Schwimm-Biomechanik 3D</b><span class="dim" id="ltxt">Lade Knochen und Muskeln …</span><progress max="100" value="8" id="lbar"></progress></div>
+</main>
+<style>
+#left h1{font-size:25px;font-weight:780}#left p{margin:6px 0 0}
+.seg{display:grid;gap:5px}.seg .btn{text-align:left}.seg .btn small{display:block;font-weight:450;color:inherit;opacity:.78;line-height:1.25}
+.kpi{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}.kpi div b{display:block;font-size:26px;font-weight:720;font-stretch:85%;line-height:1.05;font-variant-numeric:tabular-nums}.kpi small{line-height:1.25;display:block}.kpi .up{color:#8ff0a4}.kpi .dn{color:#ff9d86}
+label.sl{display:grid;grid-template-columns:1fr auto;gap:0 8px;margin-top:9px;font-size:14px}label.sl output{font-variant-numeric:tabular-nums;font-weight:650}label.sl input{grid-column:1/3;width:100%;accent-color:var(--rope);height:22px;margin:0}
+#left summary{font-size:17px;font-weight:700;cursor:pointer;padding:4px 0}#mobMsg+details summary{font-size:15px}
+.sg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px}.sg .btn{padding:4px 2px;font-size:14px}.lbl{display:block;font-size:14px;margin-bottom:5px}
+#errs .btn{min-height:34px;padding:4px 9px;font-size:14px}#mobMsg ul{margin:4px 0 0;padding-left:18px;font-size:14px}#mobMsg li{margin:5px 0}#mobMsg p{margin:8px 0 0;font-size:14px}.mt{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px;font-variant-numeric:tabular-nums}.mt td{padding:2px 0}.mt td:last-child{text-align:right;white-space:nowrap;padding-left:8px;font-weight:650}
+.flx{display:none!important}body.fl .flx{display:block!important}body.fl #left>*:not(.flx):not(.both),body.fl #right>*:not(.flx),body.fl #time>*:not(.flx){display:none!important}#modes{margin-bottom:14px}#modes .btn{min-height:40px;font-size:15px}
+#flV{border-radius:10px;padding:11px 13px;background:#0b4356;margin-top:14px}#flV.good{background:#0c5146}#flV.bad{background:#5d2a20}#flV b{display:block;font-size:17px;margin-bottom:3px}
+.gi{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;font-size:14px;margin-top:6px}.gi input{width:86px;background:var(--w0);border:1px solid var(--line);border-radius:8px;min-height:34px;padding:4px 8px;text-align:right}.ck{display:grid;grid-template-columns:auto minmax(0,1fr);gap:9px;font-size:14px}.ck input{width:18px;height:18px;accent-color:var(--rope);margin:2px 0 0}#left .flx details summary{font-size:15px;margin-top:8px}#flMsg{margin:6px 0 0}#flMsg:empty{display:none}
+#lns{position:absolute;inset:0;width:100%;height:100%;overflow:visible}body.fl #lns,body.fl #tagL{display:none}@media(min-width:901px) and (max-width:1390px){#wbar{gap:6px}#wbar .btn{max-width:98px}}#lns line{stroke:#ffd9cfcc;stroke-width:1.5}#lns line.li{stroke:var(--str)}#lns line.on{stroke:#c8ff4d;stroke-width:3}#lns circle{fill:#fff;stroke:#a32a14;stroke-width:1.5}#lns circle.li{fill:var(--str);stroke:#032230}#lns circle.on{fill:#c8ff4d;stroke:#1d3300}
+#lns line.ri{stroke:#ff9a7c}#lns circle.no{display:none}.tag.r{background:#032230e6;color:var(--c);box-shadow:inset 0 0 0 1.5px var(--c)}
+button.tag{pointer-events:auto;cursor:pointer;border:0;font-family:inherit;line-height:20px;min-height:26px;padding:3px 8px}button.tag:hover{filter:brightness(1.2)}button.tag.on{background:#c8ff4d;color:#182600}button.tag:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.obar{display:flex;height:18px;border-radius:6px;overflow:hidden;gap:2px}.obar i{min-width:3px}.oleg{display:flex;flex-wrap:wrap;gap:3px 12px;font-size:13px;margin:7px 0 4px}.oleg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}.otip{align-items:start}.otip span{white-space:normal!important}.otip small{display:block;opacity:.8;font-weight:450;line-height:1.3}
+.ring{position:absolute;left:0;top:0;pointer-events:none}.ring i{position:absolute;transform:translate(-50%,-50%);border-radius:50%;border:3px solid var(--c);background:color-mix(in srgb,var(--c) 22%,transparent);box-shadow:0 0 14px var(--c)}.ring.over i{animation:pul 1.1s ease-in-out infinite}@keyframes pul{50%{box-shadow:0 0 26px 7px var(--c)}}.ring span{position:absolute;left:30px;top:-12px;white-space:nowrap;font-size:13px;font-weight:650;padding:2px 7px;border-radius:5px;background:#032230e6;color:var(--c)}.ring span.l{left:auto;right:30px}
+#wbar{position:absolute;right:10px;bottom:8px;display:flex;gap:10px;font-size:13px}#wbar label{display:flex;align-items:center;gap:5px;text-shadow:0 1px 4px #032230}#wbar .btn{min-height:30px;padding:2px 8px;font-size:13px;background:#062e3ed9}#key{right:14px;bottom:44px}#fade{position:absolute;inset:0;background:#0a4a5e;opacity:0;pointer-events:none}#fade.go{animation:fd .7s ease-out}@keyframes fd{0%{opacity:1}100%{opacity:0}}@media(max-width:900px){#wbar{left:8px;right:8px;flex-wrap:wrap;gap:5px 8px}#wbar .btn{max-width:118px}#key{bottom:86px}}
+#coach{border-radius:10px;padding:11px 13px;background:#0b4356}#coach.good{background:#0c5146}#coach.bad{background:#5d2a20}#coach b{display:block;font-size:16px;margin-bottom:3px}
+</style>
+<aside class="side" id="left">
+  <div class="sg both" id="modes" role="group" aria-label="Ansicht"><button class="btn" data-m="st" aria-pressed="true">Kraulzug</button><button class="btn" data-m="fl" aria-pressed="false">Schweben</button></div>
+  <h1 class="both">Schwimm-Biomechanik 3D</h1>
+  <p class="dim flx">Trägt dich das Wasser? Rund 14 000 Volumenzellen mit deinen Maßen, deinem Körperfett und der Luft in der Lunge.</p>
+  <div class="flx" id="flV"></div>
+  <div class="sec flx"><h2>Dein Körper</h2><button class="btn" id="flApex" style="width:100%">Körperdaten aus APEX Lift übernehmen</button><p class="dim" id="flMsg" aria-live="polite"></p><div id="flInf"></div><div id="flBody" class="par"></div>
+    <label class="gi" style="margin-top:9px">Lungen-Normwerte für<select class="btn" id="flSex"><option value="m">Männer</option><option value="f">Frauen</option></select></label>
+    <details><summary>Umfänge in cm</summary><div id="flG"></div><p class="dim">Leere Felder richten sich nach den übrigen Maßen.</p></details><details><summary>Lunge</summary><div id="flLung"></div></details></div>
+  <div class="sec flx"><h2>Haltung</h2><div id="flPose" class="par"></div></div>
+  <div class="sec flx"><h2>Hilfen und Wasser</h2><div class="row" id="flTg"></div><label class="gi" style="margin-top:9px">Wasser<select class="btn" id="flWat"><option value="997">Schwimmbecken oder See</option><option value="1027">Meer</option></select></label></div>
+  <div class="sec flx"><label class="ck"><input type="checkbox" id="flCo"><span>Mit diesem Körper auch kraulen: Masse und sinkende Beine wirken auf Widerstand und Tempo im Kraulzug</span></label></div>
+  <p class="dim">Kraulen mit Armen, Beinen, Rumpf und Atmung: 102 Muskelbündel, Bänder und Wasserkräfte. Zieh an den weißen Punkten, um den Zug zu verändern.</p>
+  <div class="sec" id="coach" aria-live="polite"><b></b><span></span></div>
+  <div class="sec"><h2>Technik</h2><div class="seg" id="styles"></div>
+    <div class="row" style="margin-top:7px"><button class="btn" id="undo" title="Rückgängig (Strg+Z)">Rückgängig</button><button class="btn" id="redo">Wiederholen</button><button class="btn" id="delk">Schlüsselpose löschen</button></div></div>
+  <div class="sec"><h2>Ergebnis über den ganzen Zyklus</h2><div class="kpi" id="kpi"></div></div>
+  <div class="sec"><h2>Beinschlag, Gleiten, Druckphase</h2><span class="lbl">Schläge pro Zyklus (rechts und links zusammen)</span><div class="sg" id="s-beats" role="group" aria-label="Beinschlag-Rhythmus"></div><div id="par-leg" class="par"></div></div>
+  <div class="sec"><h2>Atmung</h2><span class="lbl">Seite oder Rhythmus</span><div class="sg" id="s-breath" role="group" aria-label="Atmung"></div></div>
+  <div class="sec"><h2>Fehler zeigen</h2><div class="row" id="errs"></div><div id="par-err" class="par"></div></div>
+  <div class="sec"><h2>Beweglichkeit</h2><button class="btn" id="apex" style="width:100%">Werte aus APEX Lift übernehmen</button><p class="dim" id="apexMsg" aria-live="polite"></p><div id="mobMsg"></div>
+    <details><summary>Werte von Hand einstellen</summary><div id="par-mob" class="par"></div><button class="btn" id="mobR" style="margin-top:10px">Ohne Einschränkung rechnen</button></details></div>
+  <div class="sec"><details><summary>Pose an diesem Zeitpunkt</summary><div id="pose"></div></details></div>
+  <div class="sec"><details><summary>Schwimmer und Wasser</summary><div id="par-swim" class="par"></div></details><button class="btn" id="reset" style="margin-top:14px">Alles zurücksetzen</button></div>
+</aside>
+<style>
+#tabs{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:12px}.tabs .btn{flex:1 1 auto;padding:4px 9px;font-size:14px;white-space:nowrap}
+.mrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 8px;width:100%;text-align:left;background:none;border:0;padding:5px 6px;border-radius:7px;border-left:0}.mrow:hover,.mrow.sel{background:#0d4356}.mrow span:first-child{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mrow em{font-style:normal;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:650}
+.bar{grid-column:1/3;height:7px;border-radius:4px;background:#0a3949;overflow:hidden}.bar i{display:block;height:100%;border-radius:4px;width:0}
+.ex{margin-top:8px;font-size:14px;line-height:1.35}.ex b,.ex span,.ex small{display:block}.ex b i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}.ex .ax{color:var(--str)}.ex dl{margin:7px 0 0;display:grid;gap:1px}.ex dt{font-weight:700;font-size:13px;color:var(--rope);margin-top:6px}.ex dt.bad{color:#ff9d86}.ex dd{margin:0}.ex ol{margin:9px 0 2px;padding:8px 10px 8px 30px;background:#06303f;border-radius:7px}.ex li{margin:0 0 6px;padding-left:2px}.ex li:last-child{margin:0}.exg .ex+.ex{border-top:1px solid var(--line);padding-top:12px;margin-top:14px}.exg>small{display:block}.exg .ex small{padding:0}
+.shr{display:flex;gap:2px;height:7px;border-radius:4px;overflow:hidden;margin:5px 0}.shr i{min-width:3px}.exg summary{flex-wrap:wrap}.exg summary>span{flex:1 1 auto}.exg summary .shr{flex:0 0 100%;margin:2px 0 0}.also{font-weight:700;font-size:14px;padding:0 10px;margin-top:14px}.exg .fold{margin:7px 10px 0;background:#06303f}.exg .ex.fold+.ex.fold{border-top:0;padding-top:0;margin-top:7px}.more>summary{cursor:pointer;padding:7px 4px;font-size:14px}
+.fold{background:#0a3949;border-radius:8px;padding:0 10px}.fold[open]{padding-bottom:10px}.fold summary{cursor:pointer;padding:8px 0}.fold summary b,.fold summary small{display:inline}.fold summary small{margin-left:7px;opacity:.8}#det h4{margin:14px 0 0;font-size:15px}
+.exg{border-radius:8px;margin:3px 0;background:#0a3949}.exg[open]{padding-bottom:10px}.exg summary{display:flex;justify-content:space-between;gap:8px;padding:7px 10px;cursor:pointer;font-weight:600}.exg summary em{font-style:normal;font-variant-numeric:tabular-nums;white-space:nowrap}.exg small,.exg .ex{padding:0 10px}.lk{background:none;border:0;padding:0 2px;color:var(--rope);text-decoration:underline}
+.grp{margin:12px 0 3px;font-size:15px;font-weight:700}.grp i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:7px}
+#det{background:#0b4356;border-radius:10px;padding:13px;margin-bottom:14px}#det h3{font-size:20px}#det table{width:100%;border-collapse:collapse;margin-top:8px;font-size:14px}#det td{padding:3px 0;vertical-align:top}#det td:last-child{text-align:right;font-weight:650;font-variant-numeric:tabular-nums}#det p{margin:8px 0 0}#det svg{width:100%;height:74px;display:block;margin-top:8px}
+</style>
+<aside class="side" id="right">
+  <div class="flx"><div class="kpi" id="flK"></div><div class="grp">Was trägt, was sinkt</div><p class="dim" style="margin:0 0 4px">Auftrieb minus Gewicht je Körperteil, beide Seiten zusammen, ganz unter Wasser</p><div id="flS"></div><div class="grp">Was dich flacher legt</div><div id="flT2"></div><details class="exg" style="margin-top:14px"><summary><span>So wird gerechnet</span></summary><small><ul style="padding-left:18px;margin:4px 0">
+<li>Die Körperform stammt aus demselben 3D-Körper, angepasst an Größe und Umfänge und dann so skaliert, dass das Volumen zu Gewicht und Körperfett passt.</li><li>Fett wiegt 0,9 kg je Liter, alles andere im Mittel 1,1. Wie sich Fett auf Bauch, Beine und Arme verteilt, ist eine Annahme für Männer.</li><li>Lungenvolumen: Normwerte nach <a href="https://doi.org/10.1183/09041950.005s1693">Quanjer 1993</a>. Eine gemessene Vitalkapazität macht das Ergebnis deutlich genauer.</li><li>Der Körper ist steif. Wer locker lässt, knickt an der Hüfte ab, dann sinken die Beine weiter.</li><li>Prüfung: Schwerpunkt mit Armen am Körper bei 55,5 % der Körperhöhe. Mit Armen über Kopf liegt der Auftrieb ausgeatmet 0,9 cm näher am Kopf als der Schwerpunkt. <a href="https://doi.org/10.1080/02640419808559365">McLean und Hinrichs 1998</a> maßen bei Schwimmern 0,79 ± 0,43 cm. Der Schwerpunkt über Kopf liegt im Modell bei 59 %, dort bei 61 %.</li><li>Kopplung zum Kraulzug: 73 % mehr Beinsinkmoment brachten in <a href="https://doi.org/10.1007/BF02425476">Zamparo et al. 1996</a> rund 35 % mehr Widerstand.</li></ul></small></details></div>
+  <div class="tabs" id="tabs" role="tablist"></div>
+  <div id="det" hidden></div>
+  <div id="list"></div>
+</aside>
+<style>
+#time{padding:8px 14px 10px}#tbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}#play{min-width:92px}#tbar label{display:flex;align-items:center;gap:6px;font-size:14px}#tbar .sp{flex:1}
+#flBr .btn,#flGo,#flPlay{min-height:34px;padding:4px 10px;font-size:14px}#flLl{max-width:640px;margin:8px 0 6px}#flC{width:100%;height:206px;display:block}.so{display:flex;align-items:center;gap:6px;font-size:14px}.so .btn{min-height:30px;padding:3px 8px;font-size:14px}@media(max-width:620px){#flC{height:360px}}#rrow{margin-bottom:6px;gap:4px 14px}#regs .btn{min-height:30px;padding:3px 10px;font-size:14px}@media(pointer:coarse){.hint{display:none}}@media(max-width:560px){.hint{display:none}}#heatw{position:relative}#heat{width:100%;height:226px;display:block;cursor:crosshair;touch-action:pan-y}
+#tip{position:fixed;z-index:9;pointer-events:none;background:#021923f2;border:1px solid var(--line);border-radius:7px;padding:6px 9px;font-size:13px;max-width:260px;display:none}
+dialog{background:#062e3e;color:var(--ink);border:1px solid var(--line);border-radius:14px;max-width:760px;width:calc(100% - 28px);padding:22px;max-height:86vh;overflow:auto}dialog::backdrop{background:#02161fcc}dialog h2{font-size:26px;margin-bottom:10px}dialog h3{font-size:17px;margin:18px 0 4px}dialog p,dialog ul{margin:6px 0;max-width:70ch}dialog li{margin:4px 0}
+.close{position:sticky;top:0;float:right}
+@media(max-width:1080px){#app{grid-template:"c" min(62vh,560px) "t" auto "r" auto "l" auto/minmax(0,1fr);height:auto}.side{overflow:visible}#heat{height:230px}.seg{grid-template-columns:repeat(3,minmax(0,1fr))}#pose,.par{display:grid;grid-template-columns:1fr 1fr;gap:0 18px}}
+@media(min-width:1081px) and (max-height:760px){#heat{height:186px}#tbar{margin-bottom:3px}#tbar .btn{min-height:32px;padding:3px 10px}}
+@media(max-width:560px){.seg,#pose,.par{grid-template-columns:minmax(0,1fr)}#busy{top:64px}#key{display:none}#app{grid-template-rows:56vh auto auto auto}.hd{width:38px;height:38px;margin:-19px 0 0 -19px}.hd::after{left:42px;top:8px}}
+</style>
+<section id="time" aria-label="Zeitleiste">
+  <div class="flx" id="flBar"><div class="row"><button class="btn on" id="flGo">Waagerecht loslassen</button><button class="btn" id="flPlay">Anhalten</button><div class="row" id="flBr" role="group" aria-label="Atmung"></div></div><label class="sl" id="flLl">Luft in der Lunge<output id="oflL"></output><input type="range" id="flL" min="1" max="7" step=".02" value="6"></label><canvas id="flC" role="img" aria-label="Körperwinkel über die Zeit und Ruhelage je nach Lungenluft"></canvas></div>
+  <div id="tbar"><button class="btn on" id="play">Abspielen</button>
+    <button class="btn" id="prevF" aria-label="Einen Schritt zurück" title="Pfeil links">◀</button><button class="btn" id="nextF" aria-label="Einen Schritt vor" title="Pfeil rechts">▶</button>
+    <label>Tempo <select class="btn" id="slow"><option value=".02">2 %</option><option value=".05">5 %</option><option value=".1">10 %</option><option value=".25" selected>25 %</option><option value=".5">50 %</option><option value="1">Echtzeit</option></select></label>
+    <label>Körper <select class="btn" id="skinS"><option value="0">Muskeln</option><option value="1" selected>Muskeln mit Umriss</option><option value="2">Mit Haut</option><option value="3">Haut mit Muskelwärme</option></select></label>
+    <button class="btn" id="limB" aria-pressed="false" title="Zeigt am Körper, wo die Beweglichkeit ans Limit stößt">Engpässe zeigen</button>
+    <button class="btn" id="toEvf">Zum EVF-Moment</button><span class="dim" id="tnow"></span><span class="sp"></span>
+    <button class="btn" id="info" title="Modell, Genauigkeit, Quellen">Info</button></div>
+  <div class="row" id="rrow"><div class="row" id="regs" role="group" aria-label="Muskeln in Zeitleiste und Liste"></div><label class="so">Sortieren <select class="btn" id="hsort"><option value="anat">nach Körper</option><option value="act">stärkste Spitze oben</option><option value="mean">höchste Dauerlast oben</option><option value="force">meiste Newton oben</option><option value="now">jetzt am stärksten oben</option><option value="o2">meister Sauerstoff oben</option></select></label><small class="hint" title="Mit Umschalt schneller, Pfeil hoch und runter springen zur nächsten Phase">Pfeiltasten ← → blättern, ↑ ↓ nächste Phase</small></div>
+  <div id="heatw"><canvas id="heat" role="img" aria-label="Aktivierung aller Muskelgruppen über den Armzug"></canvas></div>
+</section>
+</div>
+<div id="tip"></div>
+<dialog id="dlg" aria-label="Modell, Genauigkeit, Quellen"></dialog>
+<template id="infoT"><button class="btn close">Schließen</button><h2>Woraus das Modell besteht und wie genau es ist</h2>
+<p>Das Modell berechnet für jeden der 72 Zeitpunkte eines Armzugs, welche Kräfte das Wasser ausübt, welche Drehmomente daraus an Armen, Beinen, Rumpf und Hals entstehen und welche Muskeln sie am günstigsten aufbringen. Es ist ein Rechenmodell, keine Messung an dir.</p>
+<h3>Was übernommen wurde</h3><ul>
+<li><b>Körperform:</b> Knochen, Muskeln und Haut aus <a href="https://doi.org/10.1093/nar/gkn613">BodyParts3D</a>, auf 1,79 m skaliert und vereinfacht (© Life Science Integrated Database Center, Lizenz <a href="https://creativecommons.org/licenses/by-sa/2.1/jp/deed.en">CC BY-SA 2.1 JP</a>; die hier bearbeitete Geometrie steht unter derselben Lizenz).</li>
+<li><b>Schulter- und Schulterblattmuskeln:</b> Kraft und Faserlängen aus dem thorakoskapulären Schultermodell von <a href="https://doi.org/10.3389/fnbot.2019.00090">Seth et al. 2019</a>.</li>
+<li><b>Ellbogen, Unterarm, Hand:</b> Werte aus <a href="https://arxiv.org/abs/2603.25544">MyoFullBody (Li et al. 2026)</a>, dessen Arm auf <a href="https://doi.org/10.1080/10255842.2014.916698">Saul et al.</a> zurückgeht.</li>
+<li><b>Beine:</b> Kraft und Faserlängen aus dem Beinmodell von <a href="https://doi.org/10.1109/TBME.2016.2586891">Rajagopal et al. 2016</a>, wie es in MyoFullBody steckt. <b>Rumpf:</b> an MyoFullBody angelehnte, zusammengefasste Werte. <b>Hals:</b> Muskelquerschnitte in der Größenordnung von <a href="https://doi.org/10.1097/00007632-199802150-00002">Vasavada et al. 1998</a>.</li>
+<li><b>Muskelkennlinien</b> in der Form von <a href="https://doi.org/10.1115/1.1531112">Thelen 2003</a>, Sehnendehnung in der Größenordnung von <a href="https://doi.org/10.1115/1.4023390">Millard et al. 2013</a>.</li></ul>
+<h3>Was dafür verbessert wurde</h3><ul>
+<li>Im Ganzkörpermodell bewegt sich das Schulterblatt nur passiv mit, Trapezius, Serratus und Rhomboiden fehlen. Hier gleitet es auf dem Brustkorb und wird von eigenen Muskeln geführt.</li>
+<li>Die Muskelansätze stammen direkt aus der Anatomie. Die Muskeln legen sich als gespannte Bänder um Knochen und Brustkorb und verformen sich mit.</li>
+<li>Dazu kommen 13 Bänder und Kapselanteile, eine Stabilitätsbedingung für das Schultergelenk und die Kräfte des Wassers.</li></ul>
+<h3>Wie die Zahlen entstehen</h3><ul>
+<li><b>Wasser:</b> Hand, Unterarm und Oberarm sind in 14 Abschnitte geteilt. Jeder erhält Widerstand, Auftrieb und die Trägheit des mitbewegten Wassers. Das Tempo stellt sich so ein, dass Vortrieb und Körperwiderstand gleich groß sind.</li>
+<li><b>Muskeln:</b> Unter allen möglichen Verteilungen wird die mit der kleinsten Summe der Ansteuerungen hoch drei gewählt, ein übliches Ermüdungskriterium. Kräfte und Ansteuerung sind über einige Hundertstelsekunden geglättet, weil Muskeln nicht schlagartig an- und abschalten.</li>
+<li><b>Strömung:</b> Die Streifen zeigen den Impuls, den der Arm ans Wasser abgibt. Das ist eine vereinfachte Wirbelrechnung, keine vollständige Strömungssimulation.</li></ul>
+<h3>Beine, Rumpf, Atmung und Fehlerbilder</h3><ul>
+<li><b>Beinschlag:</b> Die Hüfte führt, Knie und lockerer Fuß folgen. Oberschenkel, Unterschenkel und Fuß haben 13 Wasserabschnitte. Deren Kraft ist so abgeglichen, dass der 6er-Beinschlag gegenüber reinem Armzug gut 10 % Tempo bringt, wie es <a href="https://coachsci.sdsu.edu/swim/biomechs/deschodt.htm">Deschodt 1999</a> im Sprint gemessen hat.</li>
+<li><b>Rumpf:</b> Bauch- und Rückenmuskeln gleichen Beinschlag, Rolle und Latissimuszug aus, dazu kommt die eingestellte Rumpfspannung. Das ist der gröbste Teil des Modells. Multifidus und Zwerchfell haben keine eigene Form.</li>
+<li><b>Atmung:</b> Der Kopf dreht so weit, bis der Mund das Wellental 6 cm unter der ruhigen Wasserlinie erreicht. Reicht die Halsrotation nicht, kommen Seitneigung und Heben dazu.</li>
+<li><b>Kopf heben:</b> Gerechnet werden das Gewicht des auftauchenden Kopfes, die Strömung und der Widerstand der Halswirbelsäule. Dass die Beine dabei sinken, ist eine Annahme (0,05° Schräglage je Grad Kopfhebung). Sie ist so gewählt, dass der Widerstand um etwa 5 % steigt, wie es <a href="https://doi.org/10.1515/hukin-2015-0106">Cortesi und Gatta 2015</a> beim Schleppen mit gehobenem Kopf fanden.</li>
+<li><b>Hochgezogene Schultern:</b> Das Schulterblatt steht bis 15° höher, Trapezius, Levator und Halsmuskeln bekommen eine Dauerspannung vorgegeben.</li>
+<li><b>Beweglichkeit:</b> Die Grenzwerte stoppen die Bewegung weich. APEX-Werte sind Tests an Land. Die Innenrotation im Modell enthält keine Mitbewegung des Schulterblatts, deshalb ist der Vergleich mit deinem Wert nur ungefähr. Bei fehlender Schulterflexion wird das Modell leicht schneller, weil der Arm früher zieht. Den Verlust an Stromlinie rechnet es nur grob, also verlass dich hier nicht auf das Tempo.</li>
+<li><b>Übungen:</b> Die Auswahl der Muskeln folgt der Rechnung. Die Übungen selbst sind übliche Trainingspraxis, keine Therapie.</li></ul>
+<h3>Engpässe, Becken und Wasser</h3><ul><li><b>Engpässe:</b> Verglichen wird der Winkel, den der Zug ohne Einschränkung bräuchte, mit deinem Grenzwert. Der Gegenzug steigt zum Anschlag hin stark an. Seine Größe (3 bis 14 Nm am Anschlag, je nach Gelenk) ist eine Annahme und zeigt vor allem, wo es eng wird.</li><li><b>Realistisches Wasser:</b> Arme, Beine und Rumpf verdrängen die Oberfläche. Die Wellen laufen mit der Ausbreitung von Tiefwasserwellen weiter, dazu kommen Schaum, Blasen und Tropfen. Das ist Darstellung: Die Kräfte auf den Körper rechnet das Modell in beiden Fällen gleich.</li><li><b>Becken:</b> 10 m breit, 2,3 m tief. Die Wende wird nicht gezeigt, am Ende beginnt eine neue Bahn.</li></ul><h3>Sauerstoff</h3><ul><li>Jedes Muskelbündel verbraucht je nach Aktivierung, Kraft und Verkürzungstempo Energie (Formel von Minetti und Alexander 1997, 20,9 kJ je Liter Sauerstoff). Dazu kommen 3,5 ml pro kg und Minute in Ruhe und 6 % für Atmung und Herz, beides Annahmen.</li><li>Der gerechnete Bedarf ist ein Dauerwert für dieses Tempo. Er ersetzt keine Messung mit Atemgasen.</li><li>Die Sparvergleiche passen die Zugfrequenz so an, dass das Tempo gleich bleibt. Nur die niedrigere Zugfrequenz wird langsamer.</li><li><b>Druckphase verlängern:</b> Der Ellbogen streckt am Ende bis zu 30° weiter, der Zyklus dauert bis zu 0,1 s länger.</li></ul><h3>Schweben</h3><p>Die Ansicht „Schweben“ rechnet Auftrieb und Gewicht für jede Volumenzelle und sucht die Ruhelage. Annahmen, Prüfung und Quellen stehen dort unter „So wird gerechnet“.</p>
+<h3>Prüfung gegen Veröffentlichtes</h3><ul>
+<li><b>Hebelarme am Ellbogen</b> im Vergleich zu MyoFullBody in 12 Armhaltungen: Korrelation 0,98, mittlere Abweichung 5 mm.</li>
+<li><b>Hebelarme an der Schulter:</b> Korrelation 0,77, mittlere Abweichung 11 mm. Gut bei Latissimus (0,77 bis 0,92), Teres major (0,98) und Brustmuskel (0,83 bis 0,97). Schwach bei Supraspinatus (0,32), und beim langen Bizepskopf passt der Schulteranteil nicht.</li>
+<li><b>Muster der Aktivität:</b> <a href="https://doi.org/10.1177/036354659101900603">Pink et al. 1991</a> fanden mit Elektroden beim Kraulen Subscapularis und Serratus dauerhaft aktiv und den Infraspinatus nur in der Rückholphase. Das Modell zeigt dasselbe Bild. Verglichen wurde mit der Zusammenfassung der Studie, nicht Wert für Wert.</li></ul>
+<h3>Was du mit Vorsicht lesen solltest</h3><ul>
+<li>Vergleiche zwischen Haltungen sind verlässlicher als einzelne Newton-Werte.</li>
+<li>In der Druckphase rechnet das Modell Subscapularis und Supraspinatus bis an die Grenze. Das ist vermutlich zu hoch.</li>
+<li>Die Banddehnung ist aus Längen geschätzt: Als Bezug dient der größte normale Bewegungsumfang des Modells.</li>
+<li>Die drei Techniken wurden nach demselben Ziel abgestimmt, sind aber Musterbewegungen und keine Aufnahmen echter Schwimmer.</li>
+<li>Hebelarme und Kräfte von Beinen, Rumpf und Hals sind auf Plausibilität geprüft, aber nicht einzeln gegen Messdaten verglichen.</li>
+<li>In der ersten Fassung beugten Knie und Fußgelenk in die falsche Richtung. Das ist behoben.</li>
+<li>Das Modell ersetzt keine medizinische Beurteilung. Bei Schulterschmerzen gehört die Technik zu Ärztin oder Physiotherapeut.</li></ul></template>
+<script src="bruecke.js"></script>
+<script src="core.js"></script>
+<script src="uebungen.js"></script>
+<script src="float.js"></script>
+<script src="energie.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
