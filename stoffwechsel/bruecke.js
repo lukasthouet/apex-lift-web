@@ -1,5 +1,5 @@
 /* Stoffwechsel · Brücke zu APEX Lift. Nur aktiv, wenn die Seite im Rahmen der App läuft (index.html?app=1).
-   App → Modul:  {apex:'stoff-init', theme:'dark'|'light', farben:{'--bg':…}, person:{kg,vo2,alter}, heute:[Ereignisse wie in kern.js], jetzt:Minute ab 6 Uhr, stand:{…}}
+   App → Modul:  {apex:'stoff-init', theme:'dark'|'light', farben:{'--bg':…}, person:{kg,vo2,alter}, heute:[Ereignisse wie in kern.js], jetzt:Minute ab 6 Uhr, naechte:[{d:'2026-12-01', h:Stunden, hrv, rhr}], stand:{…}}
    Modul → App:  {apex:'stoff-bereit'}, {apex:'stoff-stand', stand:{done:{kapitel:1}, q:{…}}}
    Es werden nur diese Felder gelesen; es geht nichts an Dritte. */
 (function(){

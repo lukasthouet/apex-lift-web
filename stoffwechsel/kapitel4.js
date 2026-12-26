@@ -17,4 +17,5 @@ function FR(v){return v<25?'wenig':v<50?'mittel':v<75?'viel':'sehr viel'}functio
 Object.assign(MI,{
  autismus:['Bring den autistischen Tag unter 70 % Belastung.',()=>V.autismus.z.aut&&V.autismus.z.run&&V.autismus.z.run.max<.7,'Tipp: Weniger verstellen müssen zählt genauso wie weniger Lärm.'],
  audhs:['Mach mit AuDHS aus „Schwimmen, Bahnen“ einen Fokus von mindestens 65 %.',()=>{const z=V.audhs.z;return z.p==='audhs'&&z.i===4&&z.s&&z.s.fokus>=.65},'Tipp: Es fehlt nicht Ruhe, sondern Antrieb.']});
+if(window.SwKapitel5)SwKapitel5(h);
 };

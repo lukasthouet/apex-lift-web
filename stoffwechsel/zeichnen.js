@@ -82,6 +82,7 @@ function Engine(cv){const c=cv.getContext('2d'),e={W,H,C,c,t:0,focus:null,small:
     else if(k==='scf'){c.strokeStyle='#ffe9a8';c.lineWidth=r*.4;c.beginPath();c.moveTo(0,0);c.lineTo(r*.6,r*.4);c.lineTo(r*1.2,-r*.1);c.stroke();e.circ(-r*.25,0,r*.55,'#ffb84d','#2a0e1b99',1)}
     else if(k==='b1'||k==='b2'||k==='b3'){const f={b1:'#7fcf6a',b2:'#b48cf0',b3:'#f0a35c'}[k];c.rotate(-.3);c.beginPath();c.roundRect(-r*1.35,-r*.62,r*2.7,r*1.24,r*.62);c.fillStyle=f;c.fill();c.stroke();e.circ(-r*.5,0,r*.22,'#ffffff88');e.circ(r*.2,r*.1,r*.18,'#ffffff66');c.strokeStyle=f;c.lineWidth=r*.14;c.beginPath();c.moveTo(r*1.35,0);c.quadraticCurveTo(r*1.7,-r*.5,r*2.1,0);c.stroke()}
     else if(k==='oc'){c.beginPath();for(let i=0;i<=40;i++){const a=i/40*TAU,q=r*(1.35+(a>.5&&a<2.7?.16*Math.sin(a*16):.05*Math.sin(a*5)));c[i?'lineTo':'moveTo'](Math.cos(a)*q*1.15,Math.sin(a)*q*.85)}c.closePath();c.fillStyle='#ff9bb0';c.fill();c.stroke();for(const[x,y]of[[-.6,-.25],[0,-.45],[.6,-.2],[-.1,.15]])e.circ(x*r,y*r,r*.27,'#9c2f5a')}
+    else if(k==='ad'){c.fillStyle='#8fb6ff';poly(6,r*.72);c.fill();c.stroke();c.save();c.translate(r*.95,r*.3);c.fillStyle='#c9dcff';poly(5,r*.5);c.fill();c.stroke();c.restore()}
     else if(k==='ob'){c.beginPath();c.roundRect(-r,-r*.85,r*2,r*1.7,r*.4);c.fillStyle='#8fe8cf';c.fill();c.stroke();e.circ(r*.1,0,r*.42,'#1f7a66')}
     c.restore()};
   /* Teilchen werden einmal mit Licht und Schatten gemalt und danach nur noch als Bild gesetzt */
